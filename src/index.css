@@ -1,3 +1,39 @@
 body {
   margin: 0;
 }
+
+/* Mossy Hollow */
+.radix-themes[data-accent-color="green"] {
+  --accent-1: #fcfdf8;
+  --accent-2: #f5f7e6;
+  --accent-3: #e9efc6;
+  --accent-4: #d4de95;
+  --accent-5: #cbd58b;
+  --accent-6: #bac095;
+  --accent-7: #a0a76b;
+  --accent-8: #81894b;
+  --accent-9: #636b2f;
+  --accent-10: #565e27;
+  --accent-11: #4c531f;
+  --accent-12: #3d4127;
+
+  --accent-a1: #92b70007;
+  --accent-a2: #99ae0019;
+  --accent-a3: #9dba0039;
+  --accent-a4: #98b0006a;
+  --accent-a5: #8da30074;
+  --accent-a6: #5967006a;
+  --accent-a7: #5b670094;
+  --accent-a8: #4d5800b4;
+  --accent-a9: var(--accent-9);
+  --accent-a10: var(--accent-10);
+  --accent-a11: var(--accent-11);
+  --accent-a12: var(--accent-12);
+
+  --accent-surface: #f5f7e6cc;
+  --accent-indicator: var(--accent-9);
+  --accent-track: var(--accent-9);
+  --gray-12: var(--accent-12);
+  --gray-a12: var(--accent-12);
+  --color-background: var(--accent-1);
+}
