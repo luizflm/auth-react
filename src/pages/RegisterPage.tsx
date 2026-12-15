@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link as RouterLink } from 'react-router'
 import {
   Box,
@@ -11,11 +11,30 @@ import {
   Text,
   TextField,
 } from '@radix-ui/themes'
+import { register } from '../services/authService'
+import type { RegisterRequest } from '../types/auth'
+
+type RegisterFormData = RegisterRequest & {
+  confirmPassword: string
+}
+
+const initialFormData: RegisterFormData = {
+  name: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+}
 
 const fields = [
-  { name: 'name', label: 'Nome', type: 'text', autoComplete: 'name' },
-  { name: 'email', label: 'E-mail', type: 'email', autoComplete: 'email' },
-  { name: 'password', label: 'Senha', type: 'password', autoComplete: 'new-password' },
+  { name: 'name', label: 'Nome', type: 'text', autoComplete: 'name', minLength: 2 },
+  { name: 'email', label: 'E-mail', type: 'email', autoComplete: 'email', maxLength: 255 },
+  {
+    name: 'password',
+    label: 'Senha',
+    type: 'password',
+    autoComplete: 'new-password',
+    minLength: 8,
+  },
   {
     name: 'confirmPassword',
     label: 'Confirmar senha',
@@ -25,7 +44,73 @@ const fields = [
 ] as const
 
 function RegisterPage() {
-  const [showNotice, setShowNotice] = useState(false)
+  const [formData, setFormData] = useState<RegisterFormData>(initialFormData)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isRegistered, setIsRegistered] = useState(false)
+
+  function handleChange(field: keyof RegisterFormData, value: string) {
+    setFormData((current) => ({ ...current, [field]: value }))
+    setError(null)
+    setIsRegistered(false)
+  }
+
+  function validateForm(form: HTMLFormElement): string | null {
+    const name = formData.name.trim()
+    const email = formData.email.trim()
+    const { password, confirmPassword } = formData
+
+    // HTML length limits count UTF-16 units, while the API counts Unicode code points.
+    const nameLength = Array.from(name).length
+    if (!name) return 'Informe seu nome.'
+    if (nameLength < 2) return 'O nome deve possuir pelo menos 2 caracteres.'
+    if (nameLength > 255) return 'O nome deve possuir até 255 caracteres.'
+
+    if (!email) return 'Informe seu e-mail.'
+    const emailInput = form.elements.namedItem('email') as HTMLInputElement
+    if (
+      email.length > 255 ||
+      emailInput.validity.typeMismatch ||
+      !/^[^@.]+(?:\.[^@.]+)*@.+\.[a-z]+$/i.test(email)
+    ) {
+      return 'Informe um e-mail válido.'
+    }
+
+    if (!password.trim()) return 'Informe sua senha.'
+    if (Array.from(password).length < 8) {
+      return 'A senha deve possuir pelo menos 8 caracteres.'
+    }
+    if (new TextEncoder().encode(password).byteLength > 72) {
+      return 'A senha excede o tamanho permitido.'
+    }
+    if (password !== confirmPassword) return 'As senhas não coincidem.'
+
+    return null
+  }
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (isLoading) return
+
+    const validationError = validateForm(event.currentTarget)
+    setError(validationError)
+    if (validationError) return
+
+    setIsLoading(true)
+    try {
+      await register({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+      })
+      setFormData(initialFormData)
+      setIsRegistered(true)
+    } catch {
+      setError('Não foi possível criar a conta. Tente novamente.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   return (
     <Flex asChild align="center" justify="center" minHeight="100dvh" p="4">
@@ -37,14 +122,9 @@ function RegisterPage() {
                 Criar uma conta
               </Heading>
 
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  setShowNotice(true)
-                }}
-              >
+              <form onSubmit={handleSubmit} noValidate>
                 <Flex direction="column" gap="4">
-                  {fields.map(({ name, label, type, autoComplete }) => (
+                  {fields.map(({ name, label, ...inputProps }) => (
                     <Flex key={name} direction="column" gap="2">
                       <Text as="label" htmlFor={name} size="2" weight="medium">
                         {label}
@@ -52,23 +132,29 @@ function RegisterPage() {
                       <TextField.Root
                         id={name}
                         name={name}
-                        type={type}
-                        autoComplete={autoComplete}
+                        {...inputProps}
+                        value={formData[name]}
+                        onChange={(event) => handleChange(name, event.currentTarget.value)}
+                        disabled={isLoading}
                         size="3"
                         required
                       />
                     </Flex>
                   ))}
 
-                  {showNotice && (
-                    <Callout.Root role="status">
-                      <Callout.Text>
-                        O cadastro ainda não está disponível. Nenhum dado foi enviado.
-                      </Callout.Text>
+                  {error && (
+                    <Callout.Root role="alert" color="red">
+                      <Callout.Text>{error}</Callout.Text>
                     </Callout.Root>
                   )}
 
-                  <Button type="submit" size="3" mt="2">
+                  {isRegistered && (
+                    <Callout.Root role="status" color="green">
+                      <Callout.Text>Conta criada com sucesso.</Callout.Text>
+                    </Callout.Root>
+                  )}
+
+                  <Button type="submit" size="3" mt="2" loading={isLoading}>
                     Cadastrar
                   </Button>
                 </Flex>
