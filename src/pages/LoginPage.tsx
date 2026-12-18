@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import axios from 'axios'
-import { Link as RouterLink } from 'react-router'
+import { Navigate, Link as RouterLink } from 'react-router'
 import { Button, Callout, Flex, Link, Text, TextField } from '@radix-ui/themes'
 import { useAuth } from '../hooks/useAuth'
 import AuthLayout from '../layouts/AuthLayout'
@@ -68,7 +68,6 @@ function LoginPage() {
     setIsLoading(true)
     try {
       await login(credentials)
-      setFormData({ email: '', password: '' })
     } catch (error) {
       setError(getLoginErrorMessage(error))
     } finally {
@@ -77,13 +76,7 @@ function LoginPage() {
   }
 
   if (isAuthenticated) {
-    return (
-      <AuthLayout title="Entrar na sua conta">
-        <Callout.Root role="status" color="green">
-          <Callout.Text>Login realizado com sucesso.</Callout.Text>
-        </Callout.Root>
-      </AuthLayout>
-    )
+    return <Navigate to="/" replace />
   }
 
   return (
