@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
+import { isAxiosError } from 'axios'
 import { Link as RouterLink } from 'react-router'
 import {
   Box,
@@ -42,6 +43,32 @@ const fields = [
     autoComplete: 'new-password',
   },
 ] as const
+
+function getRegisterErrorMessage(error: unknown): string {
+  const fallback = 'Não foi possível criar a conta. Tente novamente.'
+  if (!isAxiosError(error)) return fallback
+
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    return 'O servidor demorou para responder. Tente novamente.'
+  }
+  if (!error.response) {
+    return 'Não foi possível acessar o servidor. Verifique sua conexão e tente novamente.'
+  }
+
+  switch (error.response.status) {
+    case 400:
+    case 422:
+      return 'Confira os dados do cadastro e tente novamente.'
+    case 409:
+      return 'Este e-mail já está cadastrado.'
+    case 429:
+      return 'Muitas tentativas de cadastro. Aguarde um pouco e tente novamente.'
+    default:
+      return error.response.status >= 500
+        ? 'O serviço de cadastro está indisponível. Tente novamente mais tarde.'
+        : fallback
+  }
+}
 
 function RegisterPage() {
   const [formData, setFormData] = useState<RegisterFormData>(initialFormData)
@@ -92,9 +119,14 @@ function RegisterPage() {
     event.preventDefault()
     if (isLoading) return
 
+    setError(null)
+    setIsRegistered(false)
+
     const validationError = validateForm(event.currentTarget)
-    setError(validationError)
-    if (validationError) return
+    if (validationError) {
+      setError(validationError)
+      return
+    }
 
     setIsLoading(true)
     try {
@@ -105,8 +137,8 @@ function RegisterPage() {
       })
       setFormData(initialFormData)
       setIsRegistered(true)
-    } catch {
-      setError('Não foi possível criar a conta. Tente novamente.')
+    } catch (error) {
+      setError(getRegisterErrorMessage(error))
     } finally {
       setIsLoading(false)
     }
@@ -154,7 +186,7 @@ function RegisterPage() {
                     </Callout.Root>
                   )}
 
-                  <Button type="submit" size="3" mt="2" loading={isLoading}>
+                  <Button type="submit" size="3" mt="2" loading={isLoading} disabled={isLoading}>
                     Cadastrar
                   </Button>
                 </Flex>
