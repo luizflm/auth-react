@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
-import { isAxiosError } from 'axios'
+import axios from 'axios'
 import { Link as RouterLink } from 'react-router'
 import {
   Box,
@@ -45,24 +45,27 @@ const fields = [
 ] as const
 
 function getRegisterErrorMessage(error: unknown): string {
-  const fallback = 'Não foi possível criar a conta. Tente novamente.'
-  if (!isAxiosError(error)) return fallback
+  const fallback = 'Não foi possível realizar o cadastro.'
+  if (!axios.isAxiosError(error)) return fallback
 
   if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
     return 'O servidor demorou para responder. Tente novamente.'
   }
   if (!error.response) {
-    return 'Não foi possível acessar o servidor. Verifique sua conexão e tente novamente.'
+    return 'Não foi possível conectar ao servidor.'
   }
 
   switch (error.response.status) {
     case 400:
-    case 422:
-      return 'Confira os dados do cadastro e tente novamente.'
+      return 'Verifique os dados informados.'
     case 409:
       return 'Este e-mail já está cadastrado.'
+    case 422:
+      return 'Confira os dados do cadastro e tente novamente.'
     case 429:
       return 'Muitas tentativas de cadastro. Aguarde um pouco e tente novamente.'
+    case 500:
+      return 'Ocorreu um erro interno. Tente novamente mais tarde.'
     default:
       return error.response.status >= 500
         ? 'O serviço de cadastro está indisponível. Tente novamente mais tarde.'
