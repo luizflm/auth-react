@@ -1,6 +1,6 @@
-import { useState, type SubmitEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import axios from 'axios'
-import { Navigate, Link as RouterLink } from 'react-router'
+import { Navigate, Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { Button, Callout, Flex, Link, Text, TextField } from '@radix-ui/themes'
 import { useAuth } from '../hooks/useAuth'
 import AuthLayout from '../layouts/AuthLayout'
@@ -46,19 +46,31 @@ function getLoginErrorMessage(error: unknown): string {
 
 function LoginPage() {
   const { login, isAuthenticated } = useAuth()
-  const [formData, setFormData] = useState<LoginRequest>({ email: '', password: '' })
+  const { state } = useLocation()
+  const navigate = useNavigate()
+  const registeredEmail = typeof state?.registeredEmail === 'string' ? state.registeredEmail : ''
+  const [formData, setFormData] = useState<LoginRequest>({ email: registeredEmail, password: '' })
+  const [showRegistrationSuccess, setShowRegistrationSuccess] = useState(Boolean(registeredEmail))
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    if (registeredEmail && !isAuthenticated) {
+      navigate('/login', { replace: true, state: null })
+    }
+  }, [registeredEmail, isAuthenticated, navigate])
 
   function handleChange(field: keyof LoginRequest, value: string) {
     setFormData((current) => ({ ...current, [field]: value }))
     setError(null)
+    setShowRegistrationSuccess(false)
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (isLoading) return
 
+    setShowRegistrationSuccess(false)
     const emailInput = event.currentTarget.elements.namedItem('email') as HTMLInputElement
     const credentials = { ...formData, email: formData.email.trim() }
     const validationError = validateForm(credentials, emailInput.validity.typeMismatch)
@@ -81,6 +93,12 @@ function LoginPage() {
 
   return (
     <AuthLayout title="Entrar na sua conta">
+      {showRegistrationSuccess && (
+        <Callout.Root role="status" color="green">
+          <Callout.Text>Conta criada com sucesso! Faça login para continuar.</Callout.Text>
+        </Callout.Root>
+      )}
+
       <form method="post" onSubmit={handleSubmit} noValidate>
         <Flex direction="column" gap="4">
           {fields.map(({ name, label, ...inputProps }) => (

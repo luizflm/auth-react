@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import axios from 'axios'
-import { Link as RouterLink } from 'react-router'
+import { Link as RouterLink, useNavigate } from 'react-router'
 import { Button, Callout, Flex, Link, Text, TextField } from '@radix-ui/themes'
 import AuthLayout from '../layouts/AuthLayout'
 import { register } from '../services/authService'
@@ -73,15 +73,14 @@ function getRegisterErrorMessage(error: unknown): string {
 }
 
 function RegisterPage() {
+  const navigate = useNavigate()
   const [formData, setFormData] = useState<RegisterFormData>(initialFormData)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [isRegistered, setIsRegistered] = useState(false)
 
   function handleChange(field: keyof RegisterFormData, value: string) {
     setFormData((current) => ({ ...current, [field]: value }))
     setError(null)
-    setIsRegistered(false)
   }
 
   function validateForm(form: HTMLFormElement): string | null {
@@ -107,7 +106,6 @@ function RegisterPage() {
     if (isLoading) return
 
     setError(null)
-    setIsRegistered(false)
 
     const validationError = validateForm(event.currentTarget)
     if (validationError) {
@@ -117,13 +115,12 @@ function RegisterPage() {
 
     setIsLoading(true)
     try {
-      await register({
+      const user = await register({
         name: formData.name.trim(),
         email: formData.email.trim(),
         password: formData.password,
       })
-      setFormData(initialFormData)
-      setIsRegistered(true)
+      navigate('/login', { replace: true, state: { registeredEmail: user.email } })
     } catch (error) {
       setError(getRegisterErrorMessage(error))
     } finally {
@@ -156,12 +153,6 @@ function RegisterPage() {
           {error && (
             <Callout.Root role="alert" color="red">
               <Callout.Text>{error}</Callout.Text>
-            </Callout.Root>
-          )}
-
-          {isRegistered && (
-            <Callout.Root role="status" color="green">
-              <Callout.Text>Conta criada com sucesso.</Callout.Text>
             </Callout.Root>
           )}
 
