@@ -1,4 +1,4 @@
-import type { LoginRequest, LoginResponse, RegisterRequest } from '../types/auth'
+import type { LoginRequest, LoginResponse, LogoutRequest, RegisterRequest } from '../types/auth'
 import type { User } from '../types/user'
 import api from './api'
 
@@ -17,4 +17,10 @@ export async function me(accessToken: string): Promise<User> {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   return response.data
+}
+
+export async function logout(accessToken: string, data: LogoutRequest): Promise<void> {
+  await api.post<void>('/logout', data, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
 }

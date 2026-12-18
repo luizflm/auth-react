@@ -45,13 +45,17 @@ function getLoginErrorMessage(error: unknown): string {
 }
 
 function LoginPage() {
-  const { login, isAuthenticated } = useAuth()
+  const { login, isAuthenticated, logoutUnconfirmed } = useAuth()
   const { state } = useLocation()
   const navigate = useNavigate()
   const registeredEmail = typeof state?.registeredEmail === 'string' ? state.registeredEmail : ''
   const [formData, setFormData] = useState<LoginRequest>({ email: registeredEmail, password: '' })
   const [showRegistrationSuccess, setShowRegistrationSuccess] = useState(Boolean(registeredEmail))
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(
+    logoutUnconfirmed && !registeredEmail
+      ? 'Você saiu nesta aba, mas o servidor não confirmou o encerramento da sessão.'
+      : null,
+  )
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {

@@ -15,3 +15,7 @@ export type LoginResponse = {
   token_type: string
   expires_in: number
 }
+
+export type LogoutRequest = {
+  refresh_token: string
+}
