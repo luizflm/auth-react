@@ -9,13 +9,11 @@ export type LoginRequest = {
   password: string
 }
 
-export type LoginResponse = {
+export type RefreshResponse = {
   access_token: string
-  refresh_token: string
-  token_type: string
   expires_in: number
 }
 
-export type LogoutRequest = {
-  refresh_token: string
+export type LoginResponse = RefreshResponse & {
+  token_type: string
 }

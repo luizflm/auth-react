@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import axios from 'axios'
 import { Link as RouterLink, useNavigate } from 'react-router'
 import { Button, Callout, Flex, Link, Text, TextField } from '@radix-ui/themes'
+import { toast } from 'sonner'
 import AuthLayout from '../layouts/AuthLayout'
 import { register } from '../services/authService'
 import type { RegisterRequest } from '../types/auth'
@@ -120,6 +121,7 @@ function RegisterPage() {
         email: formData.email.trim(),
         password: formData.password,
       })
+      toast.success('Conta criada com sucesso! Faça login para continuar.')
       navigate('/login', { replace: true, state: { registeredEmail: user.email } })
     } catch (error) {
       setError(getRegisterErrorMessage(error))

@@ -4,6 +4,8 @@ import { Navigate, Link as RouterLink, useLocation, useNavigate } from 'react-ro
 import { Button, Callout, Flex, Link, Text, TextField } from '@radix-ui/themes'
 import { useAuth } from '../hooks/useAuth'
 import AuthLayout from '../layouts/AuthLayout'
+import { login, me } from '../services/authService'
+import { setAccessToken } from '../utils/tokens'
 import type { LoginRequest } from '../types/auth'
 import { required, validateEmail, validatePasswordByteLength } from '../utils/validators'
 
@@ -28,7 +30,7 @@ function getLoginErrorMessage(error: unknown): string {
     return 'O servidor demorou para responder. Tente novamente.'
   }
   if (!error.response) return 'Não foi possível conectar ao servidor.'
-  if (error.config?.url === '/me') {
+  if (error.config?.url === '/me' || error.config?.url === '/refresh') {
     return 'Não foi possível carregar seus dados. Tente novamente.'
   }
 
@@ -45,17 +47,12 @@ function getLoginErrorMessage(error: unknown): string {
 }
 
 function LoginPage() {
-  const { login, isAuthenticated, logoutUnconfirmed } = useAuth()
+  const { setUser, isAuthenticated } = useAuth()
   const { state } = useLocation()
   const navigate = useNavigate()
   const registeredEmail = typeof state?.registeredEmail === 'string' ? state.registeredEmail : ''
   const [formData, setFormData] = useState<LoginRequest>({ email: registeredEmail, password: '' })
-  const [showRegistrationSuccess, setShowRegistrationSuccess] = useState(Boolean(registeredEmail))
-  const [error, setError] = useState<string | null>(
-    logoutUnconfirmed && !registeredEmail
-      ? 'Você saiu nesta aba, mas o servidor não confirmou o encerramento da sessão.'
-      : null,
-  )
+  const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
@@ -67,14 +64,12 @@ function LoginPage() {
   function handleChange(field: keyof LoginRequest, value: string) {
     setFormData((current) => ({ ...current, [field]: value }))
     setError(null)
-    setShowRegistrationSuccess(false)
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (isLoading) return
 
-    setShowRegistrationSuccess(false)
     const emailInput = event.currentTarget.elements.namedItem('email') as HTMLInputElement
     const credentials = { ...formData, email: formData.email.trim() }
     const validationError = validateForm(credentials, emailInput.validity.typeMismatch)
@@ -83,7 +78,9 @@ function LoginPage() {
 
     setIsLoading(true)
     try {
-      await login(credentials)
+      const { access_token } = await login(credentials)
+      setAccessToken(access_token)
+      setUser(await me())
     } catch (error) {
       setError(getLoginErrorMessage(error))
     } finally {
@@ -97,12 +94,6 @@ function LoginPage() {
 
   return (
     <AuthLayout title="Entrar na sua conta">
-      {showRegistrationSuccess && (
-        <Callout.Root role="status" color="green">
-          <Callout.Text>Conta criada com sucesso! Faça login para continuar.</Callout.Text>
-        </Callout.Root>
-      )}
-
       <form method="post" onSubmit={handleSubmit} noValidate>
         <Flex direction="column" gap="4">
           {fields.map(({ name, label, ...inputProps }) => (

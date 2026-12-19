@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Button, Text } from '@radix-ui/themes'
+import { toast } from 'sonner'
 import { useAuth } from '../hooks/useAuth'
 import AuthLayout from '../layouts/AuthLayout'
+import { logout } from '../services/authService'
+import { getAccessToken, setAccessToken } from '../utils/tokens'
 
 function HomePage() {
-  const { user, logout } = useAuth()
+  const { user, setUser } = useAuth()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   if (!user) return null
@@ -12,7 +15,15 @@ function HomePage() {
   async function handleLogout() {
     if (isLoggingOut) return
     setIsLoggingOut(true)
-    await logout()
+
+    try {
+      if (getAccessToken()) await logout()
+    } catch {
+      toast.warning('Você saiu nesta aba, mas o servidor não confirmou o encerramento da sessão.')
+    } finally {
+      setAccessToken(null)
+      setUser(null)
+    }
   }
 
   return (
